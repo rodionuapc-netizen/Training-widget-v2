@@ -45,6 +45,24 @@ final class Config {
         store.put(KEY_MAP, Plan.format(map));
     }
 
+    // ---------- кнопки приложений на виджете ----------
+
+    /** Приложение, которое по умолчанию открывает первая кнопка виджета. */
+    static final String DEFAULT_APP = "com.anthropic.claude";
+
+    /** Пакет приложения для кнопки виджета (0 или 1) или null, если кнопка выключена. */
+    String shortcut(int slot) {
+        String v = store.get("app." + slot);
+        if (v == null) {
+            return slot == 0 ? DEFAULT_APP : null;
+        }
+        return v.isEmpty() || v.equals("-") ? null : v;
+    }
+
+    void setShortcut(int slot, String pkg) {
+        store.put("app." + slot, pkg == null ? "-" : pkg);
+    }
+
     // ---------- убранные упражнения ----------
 
     private Set<String> removedSet() {
@@ -293,6 +311,8 @@ final class Config {
     void resetAll() {
         store.remove(KEY_MAP);
         store.remove(KEY_REMOVED);
+        store.remove("app.0");
+        store.remove("app.1");
         for (int p = 0; p < 7; p++) {
             store.remove("order." + p);
         }

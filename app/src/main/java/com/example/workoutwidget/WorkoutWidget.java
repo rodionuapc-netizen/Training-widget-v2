@@ -7,12 +7,15 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import java.util.Calendar;
@@ -96,10 +99,32 @@ public class WorkoutWidget extends AppWidgetProvider {
         if (heightDp <= 0) {
             heightDp = 180;
         }
-        int w = Math.round(widthDp * dm.density);
+        Config config = Prefs.config(context);
+
+        // Полоса справа с кнопками приложений: показываем только те, что установлены.
+        PackageManager pm = context.getPackageManager();
+        PendingIntent[] launches = new PendingIntent[2];
+        Bitmap[] icons = new Bitmap[2];
+        boolean anyApp = false;
+        int iconPx = Math.round(32 * dm.density);
+        for (int slot = 0; slot < 2; slot++) {
+            String pkg = config.shortcut(slot);
+            if (pkg == null) {
+                continue;
+            }
+            Intent launch = pm.getLaunchIntentForPackage(pkg);
+            Bitmap icon = launch == null ? null : iconBitmap(pm, pkg, iconPx);
+            if (launch != null && icon != null) {
+                launches[slot] = PendingIntent.getActivity(context, 10 + slot, launch,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                icons[slot] = icon;
+                anyApp = true;
+            }
+        }
+        int stripDp = anyApp ? 60 : 0;
+        int w = Math.max(1, Math.round((widthDp - stripDp) * dm.density));
         int h = Math.round(heightDp * dm.density);
 
-        Config config = Prefs.config(context);
         int day = Prefs.todayIndex();
         int program = config.programForDay(day);
         boolean done = Prefs.isDoneToday(context);
@@ -119,7 +144,41 @@ public class WorkoutWidget extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.image, bitmap);
         views.setContentDescription(R.id.image, Schedule.describe(day, program, done, config.items(program)));
         views.setOnClickPendingIntent(R.id.image, toggleIntent(context));
+
+        views.setViewVisibility(R.id.strip, anyApp ? View.VISIBLE : View.GONE);
+        int[] slotIds = {R.id.slot1, R.id.slot2};
+        int[] iconIds = {R.id.icon1, R.id.icon2};
+        for (int slot = 0; slot < 2; slot++) {
+            boolean shown = launches[slot] != null;
+            views.setViewVisibility(slotIds[slot], shown ? View.VISIBLE : View.GONE);
+            if (shown) {
+                views.setImageViewBitmap(iconIds[slot], icons[slot]);
+                views.setOnClickPendingIntent(slotIds[slot], launches[slot]);
+                views.setContentDescription(slotIds[slot], "Открыть " + appLabel(pm, config.shortcut(slot)));
+            }
+        }
         manager.updateAppWidget(id, views);
+    }
+
+    private static Bitmap iconBitmap(PackageManager pm, String pkg, int px) {
+        try {
+            Drawable d = pm.getApplicationIcon(pkg);
+            Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, px, px);
+            d.draw(c);
+            return b;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static String appLabel(PackageManager pm, String pkg) {
+        try {
+            return pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString();
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return pkg;
+        }
     }
 
     private static PendingIntent toggleIntent(Context context) {
