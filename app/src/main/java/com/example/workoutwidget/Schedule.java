@@ -21,7 +21,9 @@ final class Schedule {
             "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"
     };
 
-    /** FOCUS и ITEMS описывают программы; по умолчанию программа k стоит в день k. */
+    static final String[] DAY_SHORT = {"ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"};
+
+    /** Название программы; по умолчанию программа k стоит в день k. Состав — в {@link Catalog}. */
     static final String[] FOCUS = {
             "Ноги + кор", "Кардио", "Плечи", "Восстановление", "Отдых", "Улица", "Восстановление"
     };
@@ -31,64 +33,14 @@ final class Schedule {
             "Ноги + кор", "Кардио", "Плечи", "Восстановление А", "Отдых", "Улица", "Восстановление Б"
     };
 
-    static final Item[][] ITEMS = {
-            // Понедельник — ноги + кор
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.WARMUP, "Разминка — 5–10 мин"),
-                    it(PixelIcons.BARBELL, "Приседания со штангой — 5×10–12"),
-                    it(PixelIcons.KETTLEBELL, "Проход с гирей в одной руке"),
-            },
-            // Вторник — кардио
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.WARMUP, "Разминка"),
-                    it(PixelIcons.STAIRS, "Бег по ступенькам — 5–8 подъёмов"),
-                    it(PixelIcons.WALK, "Спуск пешком"),
-            },
-            // Среда — плечи
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.WARMUP, "Разминка"),
-                    it(PixelIcons.BARBELL, "Жим штанги над головой — 3×10"),
-                    it(PixelIcons.DUMBBELL, "Разведение гантелей в стороны — 3×12–15"),
-            },
-            // Четверг — восстановление
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.KETTLEBELL, "Махи гирей — 3×10"),
-                    it(PixelIcons.MOBILITY, "Мобильность суставов"),
-                    it(PixelIcons.KETTLEBELL, "Шраги с гирей"),
-            },
-            // Пятница — отдых
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.REST, "Полный отдых"),
-            },
-            // Суббота — улица
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.WARMUP, "Разминка"),
-                    it(PixelIcons.PULLUP, "Подтягивания на турнике — 3 подхода"),
-                    it(PixelIcons.DIPS, "Отжимания на брусьях — 3 подхода"),
-            },
-            // Воскресенье — восстановление
-            {
-                    it(PixelIcons.MEDITATE, "Медитация — 5 мин"),
-                    it(PixelIcons.KETTLEBELL, "Махи гирей — 3×10"),
-                    it(PixelIcons.WALK, "Спокойная прогулка"),
-                    it(PixelIcons.KETTLEBELL, "Шраги с гирей"),
-            },
-    };
-
     /** Текст для озвучки (TalkBack): виджет нарисован картинкой, и без него был бы «немым». */
-    static String describe(int day, int program, boolean done) {
+    static String describe(int day, int program, boolean done, java.util.List<Item> items) {
         StringBuilder sb = new StringBuilder();
         sb.append(DAY_NAMES[day]).append(", ").append(FOCUS[program].toLowerCase()).append(". ");
         if (done) {
             sb.append("Выполнено. ");
         }
-        for (Item item : ITEMS[program]) {
+        for (Item item : items) {
             sb.append(item.text).append(". ");
         }
         return sb.toString();

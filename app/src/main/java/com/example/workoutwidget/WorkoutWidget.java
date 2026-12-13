@@ -99,11 +99,12 @@ public class WorkoutWidget extends AppWidgetProvider {
         int w = Math.round(widthDp * dm.density);
         int h = Math.round(heightDp * dm.density);
 
+        Config config = Prefs.config(context);
         int day = Prefs.todayIndex();
-        int program = Prefs.programForDay(context, day);
+        int program = config.programForDay(day);
         boolean done = Prefs.isDoneToday(context);
 
-        PixelScene scene = PixelScene.build(day, program, w, h, dm.density, done);
+        PixelScene scene = PixelScene.build(day, program, w, h, dm.density, done, config);
 
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -116,7 +117,7 @@ public class WorkoutWidget extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_workout);
         views.setImageViewBitmap(R.id.image, bitmap);
-        views.setContentDescription(R.id.image, Schedule.describe(day, program, done));
+        views.setContentDescription(R.id.image, Schedule.describe(day, program, done, config.items(program)));
         views.setOnClickPendingIntent(R.id.image, toggleIntent(context));
         manager.updateAppWidget(id, views);
     }

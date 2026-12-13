@@ -1,28 +1,31 @@
 package com.example.workoutwidget;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Экран «План на неделю»: для каждого дня можно выбрать программу тренировки.
- * Открывается с иконки приложения и из настроек виджета (долгое нажатие на виджет,
+ * Приложение «План тренировок»: вкладки «Программы», «Упражнения» и «Неделя».
+ * Открывается с иконки и из настроек виджета (долгое нажатие на виджет,
  * если лаунчер показывает такую кнопку).
  */
 public class SettingsActivity extends Activity {
 
-    private LinearLayout list;
-    private float density;
+    private static final String[] TAB_NAMES = {"Программы", "Упражнения", "Неделя"};
+
+    private FrameLayout body;
+    private final TextView[] tabViews = new TextView[3];
+    private int tab = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,86 +40,102 @@ public class SettingsActivity extends Activity {
             setResult(RESULT_OK, result);
         }
 
-        density = getResources().getDisplayMetrics().density;
+        if (savedInstanceState != null) {
+            tab = Math.max(0, Math.min(2, savedInstanceState.getInt("tab", 0)));
+        }
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
+        getWindow().getDecorView().setBackgroundColor(Ui.BG);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(48), dp(16), dp(48));
-        scroll.addView(root);
-
-        TextView title = new TextView(this);
-        title.setText("ПЛАН НА НЕДЕЛЮ");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(22);
-        title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        root.addView(title);
-
-        TextView hint = new TextView(this);
-        hint.setText("Нажмите на день и выберите программу. "
-                + "Если она уже стоит в другой день, дни поменяются местами.");
-        hint.setTextColor(0xFF8C8C8C);
-        hint.setTextSize(14);
-        hint.setPadding(0, dp(8), 0, dp(16));
-        root.addView(hint);
-
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        root.addView(list);
-
-        Button reset = new Button(this);
-        reset.setAllCaps(false);
-        reset.setText("Вернуть стандартный план");
-        reset.setOnClickListener(v -> {
-            Prefs.reset(this);
-            WorkoutWidget.updateAll(this);
-            refresh();
-        });
-        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        resetParams.topMargin = dp(16);
-        root.addView(reset, resetParams);
-
-        setContentView(scroll);
-        refresh();
-    }
-
-    private void refresh() {
-        list.removeAllViews();
-        int today = Prefs.todayIndex();
-        int[] map = Prefs.getMap(this);
-        for (int i = 0; i < 7; i++) {
-            final int day = i;
-            Button button = new Button(this);
-            button.setAllCaps(false);
-            button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            String label = Schedule.DAY_NAMES[i] + " — " + Schedule.PROGRAM_LABELS[map[i]];
-            if (i == today) {
-                label += "  (сегодня)";
+        root.setBackgroundColor(Ui.BG);
+        // Приложение рисуется под системными панелями: отступы берём из системы.
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                return insets;
             }
-            button.setText(label);
-            button.setOnClickListener(v -> pick(day));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.topMargin = dp(6);
-            list.addView(button, params);
+        });
+
+        body = new FrameLayout(this);
+        root.addView(body, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        View line = new View(this);
+        line.setBackgroundColor(0xFF1E1E22);
+        root.addView(line, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 1)));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(0xFF070708);
+        bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            TextView t = Ui.text(this, TAB_NAMES[i], 12, Ui.GRAY, true);
+            t.setGravity(Gravity.CENTER);
+            t.setMinHeight(Ui.dp(this, 48));
+            t.setClickable(true);
+            t.setFocusable(true);
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    tab = index;
+                    show();
+                }
+            });
+            tabViews[i] = t;
+            bar.addView(t, Ui.lpMargins(0, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Ui.dp(this, 4), 0, Ui.dp(this, 4), 0));
+            ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = 1f;
         }
+        root.addView(bar);
+
+        setContentView(root);
+        show();
     }
 
-    private void pick(final int day) {
-        new AlertDialog.Builder(this)
-                .setTitle(Schedule.DAY_NAMES[day])
-                .setItems(Schedule.PROGRAM_LABELS, (dialog, which) -> {
-                    Prefs.assign(this, day, which);
-                    WorkoutWidget.updateAll(this);
-                    refresh();
-                })
-                .show();
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("tab", tab);
     }
 
-    private int dp(int value) {
-        return Math.round(value * density);
+    private void show() {
+        for (int i = 0; i < 3; i++) {
+            boolean on = i == tab;
+            tabViews[i].setTextColor(on ? Color.WHITE : Ui.GRAY);
+            tabViews[i].setBackground(on ? Ui.round(this, 0xFF1B1B1E, 16, 0, 0) : null);
+        }
+        final Runnable onChanged = new Runnable() {
+            @Override
+            public void run() {
+                WorkoutWidget.updateAll(SettingsActivity.this);
+            }
+        };
+        final Runnable rebuild = new Runnable() {
+            @Override
+            public void run() {
+                show();
+            }
+        };
+        Config config = Prefs.config(this);
+        LinearLayout content;
+        if (tab == 0) {
+            content = ProgramsTab.build(this, config, onChanged);
+        } else if (tab == 1) {
+            content = ExercisesTab.build(this, config, onChanged);
+        } else {
+            content = WeekTab.build(this, config, onChanged, rebuild);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.removeAllViews();
+        body.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 }

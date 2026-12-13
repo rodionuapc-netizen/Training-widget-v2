@@ -45,30 +45,35 @@ final class PixelScene {
      * тогда вид виджета не «прыгает» от дня к дню и после перестановок.
      */
     static PixelScene build(int day, int program, int widthPx, int heightPx,
-                            float density, boolean done) {
+                            float density, boolean done, Config config) {
+        List<List<Schedule.Item>> items = new ArrayList<>();
+        for (int k = 0; k < 7; k++) {
+            items.add(config.items(k));
+        }
         int start = Math.max(2, Math.round(2.0f * density));
         for (int d = start; d >= 2; d--) {
             boolean allFit = true;
             for (int k = 0; k < 7 && allFit; k++) {
-                allFit = layout(k, k, widthPx, heightPx, d, false, false) != null;
+                allFit = layout(k, k, items, widthPx, heightPx, d, false, false) != null;
             }
             if (allFit) {
-                return layout(day, program, widthPx, heightPx, d, false, done);
+                return layout(day, program, items, widthPx, heightPx, d, false, done);
             }
         }
-        return layout(day, program, widthPx, heightPx, 2, true, done);
+        return layout(day, program, items, widthPx, heightPx, 2, true, done);
     }
 
-    private static PixelScene layout(int day, int program, int w, int h, int d,
-                                     boolean force, boolean done) {
+    private static PixelScene layout(int day, int program, List<List<Schedule.Item>> allItems,
+                                     int w, int h, int d, boolean force, boolean done) {
         PixelScene s = new PixelScene();
         s.dotSize = d;
         int mainColor = done ? GREEN : WHITE;
         int subColor = done ? GREEN_DIM : GRAY;
         int accent = done ? GREEN : RED;
         int pad = 8 * d;
+        int top = 5 * d;
         int big = d + d / 2;
-        int y = pad;
+        int y = top;
 
         // Шапка: точка-акцент, название дня и неделя из 7 точек справа.
         s.dots.add(new Dot(pad, y + 2 * d, 3 * d, accent));
@@ -82,7 +87,8 @@ final class PixelScene {
         if (nameX + textWidth(Schedule.DAY_NAMES[day], d) + 2 * d > weekX && !force) {
             return null;
         }
-        y += 10 * d;
+        // Между днём недели и названием тренировки — заметный просвет.
+        y += 17 * d;
 
         // Название тренировки крупнее.
         String focus = Schedule.FOCUS[program];
@@ -95,7 +101,7 @@ final class PixelScene {
         // Пункты плана: иконка слева, текст справа с переносом по словам.
         int textX = pad + 12 * d;
         int maxW = w - pad - textX;
-        for (Schedule.Item item : Schedule.ITEMS[program]) {
+        for (Schedule.Item item : allItems.get(program)) {
             List<String> lines = wrap(item.text, maxW, d);
             for (String line : lines) {
                 if (textWidth(line, d) > maxW && !force) {
@@ -110,19 +116,14 @@ final class PixelScene {
             y += itemH + 3 * d;
         }
 
-        int needed = y - 3 * d + pad;
+        // День недели прижат к верху, содержимое начинается на одной и той же высоте.
+        int needed = y - 3 * d + top;
         s.contentHeight = needed;
         if (needed > h) {
             if (!force) {
                 return null;
             }
             s.overflow = true;
-        }
-        int shift = (h - needed) / 2;
-        if (shift > 0) {
-            for (Dot dot : s.dots) {
-                dot.y += shift;
-            }
         }
         return s;
     }

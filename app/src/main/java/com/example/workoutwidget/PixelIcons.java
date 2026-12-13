@@ -16,6 +16,7 @@ final class PixelIcons {
     static final int DIPS = 8;
     static final int MOBILITY = 9;
     static final int REST = 10;
+    static final int TRASH = 11;
 
     private static final String[][] ICONS = {
             // MEDITATE
@@ -139,6 +140,17 @@ final class PixelIcons {
                     "#.......#",
                     "#.......#",
                     "........."},
+            // TRASH
+            {
+                    "...###...",
+                    "#########",
+                    ".........",
+                    ".#.#.#.#.",
+                    ".#.#.#.#.",
+                    ".#.#.#.#.",
+                    ".#.#.#.#.",
+                    ".#.#.#.#.",
+                    ".#######."},
     };
 
     static String[] get(int id) {
