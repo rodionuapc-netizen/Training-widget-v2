@@ -47,6 +47,9 @@ final class Config {
 
     // ---------- кнопки приложений на виджете ----------
 
+    /** Сколько кнопок приложений может быть на виджете. */
+    static final int APP_SLOTS = 3;
+
     /** Приложение, которое по умолчанию открывает первая кнопка виджета. */
     static final String DEFAULT_APP = "com.anthropic.claude";
 
@@ -381,8 +384,9 @@ final class Config {
     void resetAll() {
         store.remove(KEY_MAP);
         store.remove(KEY_REMOVED);
-        store.remove("app.0");
-        store.remove("app.1");
+        for (int i = 0; i < APP_SLOTS; i++) {
+            store.remove("app." + i);
+        }
         for (int p = 0; p < 7; p++) {
             store.remove("order." + p);
             store.remove(programKey(p));

@@ -12,6 +12,30 @@ final class PixelButton {
     private PixelButton() {
     }
 
+    /** Толстая стрелка вправо из точек; влево — та же, отражённая. */
+    static final String[] ARROW = {
+            "......#.....",
+            "......##....",
+            "......###...",
+            "###########.",
+            "############",
+            "###########.",
+            "......###...",
+            "......##....",
+            "......#.....",
+    };
+
+    static String[] arrow(boolean left) {
+        if (!left) {
+            return ARROW;
+        }
+        String[] out = new String[ARROW.length];
+        for (int i = 0; i < ARROW.length; i++) {
+            out[i] = new StringBuilder(ARROW[i]).reverse().toString();
+        }
+        return out;
+    }
+
     /** Точка: центр, радиус и цвет. */
     static final class Dot {
         final float x;
@@ -34,7 +58,7 @@ final class PixelButton {
         float r = step * 0.32f;
         float depth = 2 * step;              // «боковина» под кнопкой, как у клавиши
         float bodyH = h - depth;
-        float radius = 14f * density;
+        float radius = 12f * density;
 
         // Боковина: тот же контур, сдвинутый вниз, темнее лицевой части.
         for (float y = step / 2; y < h; y += step) {

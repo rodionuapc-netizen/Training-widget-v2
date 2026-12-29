@@ -71,7 +71,8 @@ public class WorkoutWidget extends AppWidgetProvider {
             }
             updateAll(context);
         } else if (ACTION_NEXT.equals(action)) {
-            Prefs.setViewOffset(context, Prefs.viewOffset(context) + 1);
+            // Стрелка вправо показывает завтра, на завтрашнем дне она смотрит влево и возвращает к сегодня.
+            Prefs.setViewOffset(context, Prefs.viewOffset(context) == 0 ? 1 : 0);
             updateAll(context);
         } else if (ACTION_REFRESH.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
@@ -112,12 +113,12 @@ public class WorkoutWidget extends AppWidgetProvider {
 
         // Кнопки приложений в правом нижнем углу: показываем только те, что установлены.
         PackageManager pm = context.getPackageManager();
-        PendingIntent[] launches = new PendingIntent[2];
-        Bitmap[] icons = new Bitmap[2];
+        PendingIntent[] launches = new PendingIntent[Config.APP_SLOTS];
+        Bitmap[] icons = new Bitmap[Config.APP_SLOTS];
         boolean anyApp = false;
         int appCount = 0;
-        int iconPx = Math.round(26 * dm.density);
-        for (int slot = 0; slot < 2; slot++) {
+        int iconPx = Math.round(22 * dm.density);
+        for (int slot = 0; slot < Config.APP_SLOTS; slot++) {
             String pkg = config.shortcut(slot);
             if (pkg == null) {
                 continue;
@@ -134,17 +135,16 @@ public class WorkoutWidget extends AppWidgetProvider {
         }
         int w = Math.max(1, Math.round(widthDp * dm.density));
         int h = Math.max(1, Math.round(heightDp * dm.density));
-        // Углы под кнопками: 56×48 dp каждая, 8 dp между ними, 12 dp от края и 6 dp запаса.
-        int leftW = Math.round((12 + 56 + 6) * dm.density);
-        int cornerW = appCount == 0 ? 0 : Math.round((12 + 56 * appCount + 8 * (appCount - 1) + 6) * dm.density);
-        int cornerH = Math.round((12 + 48 + 6) * dm.density);
+        // Ряд кнопок 40 dp высотой, 10 dp от края и 4 dp запаса над ним.
+        int cornerH = Math.round((10 + 40 + 4) * dm.density);
 
         int offset = Prefs.viewOffset(context);
         int day = (Prefs.todayIndex() + offset) % 7;
         int program = config.programForDay(day);
         boolean done = offset == 0 && Prefs.isDoneToday(context);
 
-        PixelScene scene = PixelScene.build(day, program, w, h, dm.density, done, config, leftW, cornerW, cornerH);
+        // Текст плана занимает всё над рядом кнопок и не заходит на них.
+        PixelScene scene = PixelScene.build(day, program, w, h - cornerH, dm.density, done, config);
 
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -161,14 +161,15 @@ public class WorkoutWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.image, toggleIntent(context));
         Bitmap buttonBg = buttonBitmap(dm.density);
         views.setImageViewBitmap(R.id.next_bg, buttonBg);
-        views.setImageViewBitmap(R.id.next_icon, arrowBitmap(dm.density));
+        views.setImageViewBitmap(R.id.next_icon, arrowBitmap(dm.density, offset != 0));
+        views.setContentDescription(R.id.next, offset != 0 ? "Вернуться к сегодня" : "Показать завтра");
         views.setOnClickPendingIntent(R.id.next, nextIntent(context));
 
         views.setViewVisibility(R.id.strip, anyApp ? View.VISIBLE : View.GONE);
-        int[] slotIds = {R.id.slot1, R.id.slot2};
-        int[] iconIds = {R.id.icon1, R.id.icon2};
-        int[] bgIds = {R.id.bg1, R.id.bg2};
-        for (int slot = 0; slot < 2; slot++) {
+        int[] slotIds = {R.id.slot1, R.id.slot2, R.id.slot3};
+        int[] iconIds = {R.id.icon1, R.id.icon2, R.id.icon3};
+        int[] bgIds = {R.id.bg1, R.id.bg2, R.id.bg3};
+        for (int slot = 0; slot < Config.APP_SLOTS; slot++) {
             boolean shown = launches[slot] != null;
             views.setViewVisibility(slotIds[slot], shown ? View.VISIBLE : View.GONE);
             if (shown) {
@@ -217,10 +218,10 @@ public class WorkoutWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** Выпуклая кнопка 56×48 dp из точек. */
+    /** Выпуклая кнопка 48×40 dp из точек. */
     private static Bitmap buttonBitmap(float density) {
-        int w = Math.round(56 * density);
-        int h = Math.round(48 * density);
+        int w = Math.round(48 * density);
+        int h = Math.round(40 * density);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -231,10 +232,10 @@ public class WorkoutWidget extends AppWidgetProvider {
         return b;
     }
 
-    /** Стрелка вправо из точек, как весь виджет. */
-    private static Bitmap arrowBitmap(float density) {
-        String[] rows = {"....#....", ".....#...", "......#..", "#########", "......#..", ".....#...", "....#...."};
-        int d = Math.max(2, Math.round(2.4f * density));
+    /** Толстая стрелка из точек, как весь виджет: вправо или влево. */
+    private static Bitmap arrowBitmap(float density, boolean left) {
+        String[] rows = PixelButton.arrow(left);
+        int d = Math.max(2, Math.round(1.8f * density));
         Bitmap b = Bitmap.createBitmap(rows[0].length() * d, rows.length * d, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

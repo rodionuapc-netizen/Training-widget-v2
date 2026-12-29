@@ -18,15 +18,15 @@ final class ButtonsTab {
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(Ui.header(c, "КНОПКИ НА ВИДЖЕТЕ", "Кнопка",
-                "Кнопка в правом нижнем углу виджета открывает выбранное приложение. "
-                        + "Можно включить вторую рядом или выключить обе."));
+                "Кнопки в правом нижнем углу виджета открывают выбранные приложения. "
+                        + "Их может быть до трёх, лишние выключите."));
 
         LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(c, 20), Ui.dp(c, 18), Ui.dp(c, 20), Ui.dp(c, 16));
         root.addView(list);
 
-        for (int s = 0; s < 2; s++) {
+        for (int s = 0; s < Config.APP_SLOTS; s++) {
             final int slot = s;
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);

@@ -41,8 +41,7 @@ final class PixelScene {
 
     /**
      * Рисует день недели {@code day} с программой {@code program}.
-     * Размер точки подбирается так, чтобы помещалась любая программа:
-     * тогда вид виджета не «прыгает» от дня к дню и после перестановок.
+     * Размер точки — самый крупный, при котором помещается план этого дня.
      */
     static PixelScene build(int day, int program, int widthPx, int heightPx,
                             float density, boolean done, Config config) {
@@ -60,14 +59,12 @@ final class PixelScene {
         for (int k = 0; k < 7; k++) {
             items.add(config.items(k));
         }
-        int start = Math.max(2, Math.round(2.0f * density));
+        // Самая крупная точка, при которой помещается план этого дня.
+        int start = Math.max(2, Math.round(4.0f * density));
         for (int d = start; d >= 2; d--) {
-            boolean allFit = true;
-            for (int k = 0; k < 7 && allFit; k++) {
-                allFit = layout(k, k, items, widthPx, heightPx, d, false, false, leftW, cornerW, cornerH) != null;
-            }
-            if (allFit) {
-                return layout(day, program, items, widthPx, heightPx, d, false, done, leftW, cornerW, cornerH);
+            PixelScene s = layout(day, program, items, widthPx, heightPx, d, false, done, leftW, cornerW, cornerH);
+            if (s != null) {
+                return s;
             }
         }
         return layout(day, program, items, widthPx, heightPx, 2, true, done, leftW, cornerW, cornerH);
@@ -81,33 +78,35 @@ final class PixelScene {
         int mainColor = done ? GREEN : WHITE;
         int subColor = done ? GREEN_DIM : GRAY;
         int accent = done ? GREEN : RED;
-        int pad = 8 * d;
-        int top = 5 * d;
+        int pad = 6 * d;
+        int top = 3 * d;
         int big = d + d / 2;
         int y = top;
 
-        // Шапка в одну строку: точка-акцент, день недели, справа от него крупнее название
-        // тренировки, у правого края неделя из 7 точек. Низ букв на одной линии.
+        // Шапка в одну строку: точка-акцент, серый день недели, белое название тренировки
+        // того же размера, у правого края неделя из 7 точек. Если шапка не влезает,
+        // мельчает только она, а список упражнений остаётся крупным.
         String dayName = Schedule.DAY_NAMES[day];
         String focus = Schedule.FOCUS[program];
-        int pitch = 4 * d;
-        int weekX = w - pad - (7 * pitch - 2 * d);
-        int nameX = pad + 5 * d;
-        int focusX = nameX + textWidth(dayName, d) + 7 * d;
-        // Длинное название, которое не влезает крупным, пишется обычным размером, но белым.
-        int fs = focusX + textWidth(focus, big) + 3 * d <= weekX ? big : d;
-        if (focusX + textWidth(focus, fs) + 3 * d > weekX && !force) {
+        int hd = d;
+        while (hd > 2 && pad + 5 * hd + textWidth(dayName, hd) + 7 * hd + textWidth(focus, hd) + 3 * hd
+                + (7 * 4 * hd - 2 * hd) + pad > w) {
+            hd--;
+        }
+        int pitch = 4 * hd;
+        int weekX = w - pad - (7 * pitch - 2 * hd);
+        int nameX = pad + 5 * hd;
+        int focusX = nameX + textWidth(dayName, hd) + 7 * hd;
+        if (focusX + textWidth(focus, hd) + 3 * hd > weekX && !force) {
             return null;
         }
-        int lineH = 7 * big;
-        int dayY = y + lineH - 7 * d;
-        s.dots.add(new Dot(pad, dayY + 2 * d, 3 * d, accent));
-        s.text(dayName, nameX, dayY, d, subColor);
-        s.text(focus, focusX, y + lineH - 7 * fs, fs, mainColor);
+        s.dots.add(new Dot(pad, y + 2 * hd, 3 * hd, accent));
+        s.text(dayName, nameX, y, hd, subColor);
+        s.text(focus, focusX, y, hd, mainColor);
         for (int i = 0; i < 7; i++) {
-            s.dots.add(new Dot(weekX + i * pitch, dayY + (5 * d) / 2, 2 * d, i == day ? accent : DIM));
+            s.dots.add(new Dot(weekX + i * pitch, y + (5 * hd) / 2, 2 * hd, i == day ? accent : DIM));
         }
-        y += lineH + 11 * d;
+        y += 7 * hd + 5 * d;
 
         // Пункты плана: иконка слева, текст справа с переносом по словам.
         int cornerTop = h - cornerH;
@@ -124,7 +123,7 @@ final class PixelScene {
             int narrowFrom = Integer.MAX_VALUE;
             if (corners) {
                 narrowFrom = 0;
-                while (y + d + narrowFrom * 10 * d + 7 * d <= cornerTop) {
+                while (y + d + narrowFrom * 9 * d + 7 * d <= cornerTop) {
                     narrowFrom++;
                 }
             }
@@ -137,14 +136,14 @@ final class PixelScene {
             }
             s.icon(item.icon, iconX, y, d, mainColor);
             for (int k = 0; k < lines.size(); k++) {
-                s.text(lines.get(k), k >= narrowFrom ? lowX : itemTextX, y + d + k * 10 * d, d, mainColor);
+                s.text(lines.get(k), k >= narrowFrom ? lowX : itemTextX, y + d + k * 9 * d, d, mainColor);
             }
-            int itemH = Math.max(9 * d, (lines.size() * 10 - 2) * d);
-            y += itemH + 3 * d;
+            int itemH = Math.max(9 * d, (lines.size() * 9 - 2) * d);
+            y += itemH + 2 * d;
         }
 
         // День недели прижат к верху, содержимое начинается на одной и той же высоте.
-        int needed = y - 3 * d + top;
+        int needed = y - 2 * d + top;
         s.contentHeight = needed;
         if (needed > h) {
             if (!force) {

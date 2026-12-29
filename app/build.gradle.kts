@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.workoutwidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "7.0"
+        versionCode = 8
+        versionName = "8.0"
     }
 
     // Постоянный ключ подписи: следующие версии ставятся поверх старой без удаления.
