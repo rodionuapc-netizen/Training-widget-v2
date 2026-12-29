@@ -10,24 +10,22 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Вкладка «Упражнения»: подходы, повторы, минуты и кнопка «Убрать из тренировок». */
+/** Раздел «Подходы, повторы, время» на вкладке «План» и кнопка «Убрать из тренировок». */
 final class ExercisesTab {
 
     private ExercisesTab() {
     }
 
-    static LinearLayout build(final Context c, final Config config, final Runnable onChanged) {
-        LinearLayout root = new LinearLayout(c);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.addView(Ui.header(c, "ВСЕ УПРАЖНЕНИЯ", "Упражнения",
-                "Подходы и повторы меняются сразу во всех программах, где есть упражнение. "
-                        + "«Убрать из тренировок» прячет его из всех программ. "
-                        + "Состав отдельного плана меняется на вкладке «Состав»."));
-
-        LinearLayout list = new LinearLayout(c);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(Ui.dp(c, 20), Ui.dp(c, 18), Ui.dp(c, 20), Ui.dp(c, 16));
-        root.addView(list);
+    /** Добавляет в {@code list} подзаголовок и карточки всех упражнений. */
+    static void addTo(final Context c, final Config config, final Runnable onChanged, LinearLayout list) {
+        TextView title = Ui.text(c, "ПОДХОДЫ, ПОВТОРЫ, ВРЕМЯ", 11, Ui.GRAY, true);
+        title.setLetterSpacing(0.12f);
+        title.setPadding(0, Ui.dp(c, 14), 0, Ui.dp(c, 4));
+        list.addView(title);
+        TextView note = Ui.text(c, "Меняются сразу во всех планах. «Убрать из тренировок» прячет упражнение отовсюду.",
+                12, Ui.GRAY, false);
+        list.addView(note, Ui.lpMargins(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, Ui.dp(c, 10)));
 
         for (Catalog.Exercise ex : Catalog.EXERCISES) {
             if (!ex.editable) {
@@ -38,7 +36,6 @@ final class ExercisesTab {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, Ui.dp(c, 10)));
             bind(c, config, onChanged, holder, ex);
         }
-        return root;
     }
 
     /** Перерисовывает одну карточку на месте, чтобы список не прыгал. */

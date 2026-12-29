@@ -29,6 +29,7 @@ public class WorkoutWidget extends AppWidgetProvider {
 
     private static final String ACTION_REFRESH = "com.example.workoutwidget.REFRESH";
     private static final String ACTION_TOGGLE = "com.example.workoutwidget.TOGGLE";
+    private static final String ACTION_NEXT = "com.example.workoutwidget.NEXT";
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
@@ -62,7 +63,15 @@ public class WorkoutWidget extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent.getAction();
         if (ACTION_TOGGLE.equals(action)) {
-            Prefs.toggleDone(context);
+            // На другом дне нажатие возвращает к сегодняшнему, отметка ставится только сегодня.
+            if (Prefs.viewOffset(context) != 0) {
+                Prefs.setViewOffset(context, 0);
+            } else {
+                Prefs.toggleDone(context);
+            }
+            updateAll(context);
+        } else if (ACTION_NEXT.equals(action)) {
+            Prefs.setViewOffset(context, Prefs.viewOffset(context) + 1);
             updateAll(context);
         } else if (ACTION_REFRESH.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
@@ -101,12 +110,13 @@ public class WorkoutWidget extends AppWidgetProvider {
         }
         Config config = Prefs.config(context);
 
-        // Плоская полоса внизу с кнопками приложений: показываем только те, что установлены.
+        // Кнопки приложений в правом нижнем углу: показываем только те, что установлены.
         PackageManager pm = context.getPackageManager();
         PendingIntent[] launches = new PendingIntent[2];
         Bitmap[] icons = new Bitmap[2];
         boolean anyApp = false;
-        int iconPx = Math.round(18 * dm.density);
+        int appCount = 0;
+        int iconPx = Math.round(26 * dm.density);
         for (int slot = 0; slot < 2; slot++) {
             String pkg = config.shortcut(slot);
             if (pkg == null) {
@@ -119,17 +129,22 @@ public class WorkoutWidget extends AppWidgetProvider {
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 icons[slot] = icon;
                 anyApp = true;
+                appCount++;
             }
         }
-        int stripDp = anyApp ? 40 : 0;
         int w = Math.max(1, Math.round(widthDp * dm.density));
-        int h = Math.max(1, Math.round((heightDp - stripDp) * dm.density));
+        int h = Math.max(1, Math.round(heightDp * dm.density));
+        // Углы под кнопками: 56×48 dp каждая, 8 dp между ними, 12 dp от края и 6 dp запаса.
+        int leftW = Math.round((12 + 56 + 6) * dm.density);
+        int cornerW = appCount == 0 ? 0 : Math.round((12 + 56 * appCount + 8 * (appCount - 1) + 6) * dm.density);
+        int cornerH = Math.round((12 + 48 + 6) * dm.density);
 
-        int day = Prefs.todayIndex();
+        int offset = Prefs.viewOffset(context);
+        int day = (Prefs.todayIndex() + offset) % 7;
         int program = config.programForDay(day);
-        boolean done = Prefs.isDoneToday(context);
+        boolean done = offset == 0 && Prefs.isDoneToday(context);
 
-        PixelScene scene = PixelScene.build(day, program, w, h, dm.density, done, config);
+        PixelScene scene = PixelScene.build(day, program, w, h, dm.density, done, config, leftW, cornerW, cornerH);
 
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -144,18 +159,18 @@ public class WorkoutWidget extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.image, bitmap);
         views.setContentDescription(R.id.image, Schedule.describe(day, program, done, config.items(program)));
         views.setOnClickPendingIntent(R.id.image, toggleIntent(context));
+        views.setImageViewBitmap(R.id.next_icon, arrowBitmap(dm.density));
+        views.setOnClickPendingIntent(R.id.next, nextIntent(context));
 
         views.setViewVisibility(R.id.strip, anyApp ? View.VISIBLE : View.GONE);
         int[] slotIds = {R.id.slot1, R.id.slot2};
         int[] iconIds = {R.id.icon1, R.id.icon2};
-        int[] labelIds = {R.id.label1, R.id.label2};
         for (int slot = 0; slot < 2; slot++) {
             boolean shown = launches[slot] != null;
             views.setViewVisibility(slotIds[slot], shown ? View.VISIBLE : View.GONE);
             if (shown) {
                 String label = appLabel(pm, config.shortcut(slot));
                 views.setImageViewBitmap(iconIds[slot], icons[slot]);
-                views.setTextViewText(labelIds[slot], label);
                 views.setOnClickPendingIntent(slotIds[slot], launches[slot]);
                 views.setContentDescription(slotIds[slot], "Открыть " + label);
             }
@@ -189,6 +204,31 @@ public class WorkoutWidget extends AppWidgetProvider {
         intent.setAction(ACTION_TOGGLE);
         return PendingIntent.getBroadcast(context, 1, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static PendingIntent nextIntent(Context context) {
+        Intent intent = new Intent(context, WorkoutWidget.class);
+        intent.setAction(ACTION_NEXT);
+        return PendingIntent.getBroadcast(context, 2, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Стрелка вправо из точек, как весь виджет. */
+    private static Bitmap arrowBitmap(float density) {
+        String[] rows = {"....#....", ".....#...", "......#..", "#########", "......#..", ".....#...", "....#...."};
+        int d = Math.max(2, Math.round(2.4f * density));
+        Bitmap b = Bitmap.createBitmap(rows[0].length() * d, rows.length * d, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(PixelScene.WHITE);
+        for (int r = 0; r < rows.length; r++) {
+            for (int col = 0; col < rows[r].length(); col++) {
+                if (rows[r].charAt(col) == '#') {
+                    c.drawCircle(col * d + d / 2f, r * d + d / 2f, d * 0.46f, paint);
+                }
+            }
+        }
+        return b;
     }
 
     private static PendingIntent refreshIntent(Context context) {

@@ -70,6 +70,21 @@ final class Prefs {
         setDone(context, false);
     }
 
+    private static final String KEY_VIEW = "view";
+
+    /** На сколько дней вперёд от сегодня листнули виджет стрелкой (0–6). С новым днём снова 0. */
+    static int viewOffset(Context context) {
+        int v = prefs(context).getInt(KEY_VIEW, 0);
+        if (v / 10 != todayKey()) {
+            return 0;
+        }
+        return v % 10;
+    }
+
+    static void setViewOffset(Context context, int offset) {
+        prefs(context).edit().putInt(KEY_VIEW, todayKey() * 10 + ((offset % 7) + 7) % 7).apply();
+    }
+
     static boolean isDoneToday(Context context) {
         return prefs(context).getInt(KEY_DONE, 0) == todayKey();
     }

@@ -46,6 +46,16 @@ final class PixelScene {
      */
     static PixelScene build(int day, int program, int widthPx, int heightPx,
                             float density, boolean done, Config config) {
+        return build(day, program, widthPx, heightPx, density, done, config, 0, 0, 0);
+    }
+
+    /**
+     * То же, но нижние углы заняты кнопками: слева шириной {@code leftW}, справа {@code cornerW},
+     * оба высотой {@code cornerH}. Строки, которые доходят до углов, идут между кнопками,
+     * остальные — на всю ширину.
+     */
+    static PixelScene build(int day, int program, int widthPx, int heightPx, float density,
+                            boolean done, Config config, int leftW, int cornerW, int cornerH) {
         List<List<Schedule.Item>> items = new ArrayList<>();
         for (int k = 0; k < 7; k++) {
             items.add(config.items(k));
@@ -54,17 +64,18 @@ final class PixelScene {
         for (int d = start; d >= 2; d--) {
             boolean allFit = true;
             for (int k = 0; k < 7 && allFit; k++) {
-                allFit = layout(k, k, items, widthPx, heightPx, d, false, false) != null;
+                allFit = layout(k, k, items, widthPx, heightPx, d, false, false, leftW, cornerW, cornerH) != null;
             }
             if (allFit) {
-                return layout(day, program, items, widthPx, heightPx, d, false, done);
+                return layout(day, program, items, widthPx, heightPx, d, false, done, leftW, cornerW, cornerH);
             }
         }
-        return layout(day, program, items, widthPx, heightPx, 2, true, done);
+        return layout(day, program, items, widthPx, heightPx, 2, true, done, leftW, cornerW, cornerH);
     }
 
     private static PixelScene layout(int day, int program, List<List<Schedule.Item>> allItems,
-                                     int w, int h, int d, boolean force, boolean done) {
+                                     int w, int h, int d, boolean force, boolean done,
+                                     int leftW, int cornerW, int cornerH) {
         PixelScene s = new PixelScene();
         s.dotSize = d;
         int mainColor = done ? GREEN : WHITE;
@@ -99,18 +110,34 @@ final class PixelScene {
         y += 7 * big + 4 * d;
 
         // Пункты плана: иконка слева, текст справа с переносом по словам.
-        int textX = pad + 12 * d;
-        int maxW = w - pad - textX;
+        int cornerTop = h - cornerH;
+        boolean corners = cornerH > 0 && (leftW > 0 || cornerW > 0);
         for (Schedule.Item item : allItems.get(program)) {
-            List<String> lines = wrap(item.text, maxW, d);
-            for (String line : lines) {
-                if (textWidth(line, d) > maxW && !force) {
+            // Пункт, который начинается на уровне кнопок, целиком сдвигается вправо от левой кнопки.
+            boolean startsLow = corners && y + 9 * d > cornerTop;
+            int iconX = startsLow ? Math.max(pad, leftW) : pad;
+            int itemTextX = iconX + 12 * d;
+            int fullW = w - pad - itemTextX;
+            int lowX = Math.max(itemTextX, leftW);
+            int lowW = Math.max(6 * d, w - Math.max(pad, cornerW) - lowX);
+            // Первая строка пункта, которая заходит на уровень кнопок.
+            int narrowFrom = Integer.MAX_VALUE;
+            if (corners) {
+                narrowFrom = 0;
+                while (y + d + narrowFrom * 10 * d + 7 * d <= cornerTop) {
+                    narrowFrom++;
+                }
+            }
+            List<String> lines = wrap(item.text, fullW, lowW, narrowFrom, d);
+            for (int k = 0; k < lines.size(); k++) {
+                int limit = k >= narrowFrom ? lowW : fullW;
+                if (textWidth(lines.get(k), d) > limit && !force) {
                     return null;
                 }
             }
-            s.icon(item.icon, pad, y, d, mainColor);
+            s.icon(item.icon, iconX, y, d, mainColor);
             for (int k = 0; k < lines.size(); k++) {
-                s.text(lines.get(k), textX, y + d + k * 10 * d, d, mainColor);
+                s.text(lines.get(k), k >= narrowFrom ? lowX : itemTextX, y + d + k * 10 * d, d, mainColor);
             }
             int itemH = Math.max(9 * d, (lines.size() * 10 - 2) * d);
             y += itemH + 3 * d;
@@ -167,12 +194,18 @@ final class PixelScene {
 
     /** Перенос по словам; тире «—» остаётся в конце строки, а не переходит в начало следующей. */
     static List<String> wrap(String text, int maxWidth, int d) {
+        return wrap(text, maxWidth, maxWidth, Integer.MAX_VALUE, d);
+    }
+
+    /** Перенос, где строки начиная с {@code narrowFrom} должны уместиться в {@code narrowWidth}. */
+    static List<String> wrap(String text, int fullWidth, int narrowWidth, int narrowFrom, int d) {
         List<String> lines = new ArrayList<>();
         String cur = "";
         for (String word : text.split(" ")) {
             if (word.isEmpty()) {
                 continue;
             }
+            int maxWidth = lines.size() >= narrowFrom ? narrowWidth : fullWidth;
             if (word.equals("—") && !cur.isEmpty() && textWidth(cur + " " + word, d) <= maxWidth) {
                 cur = cur + " " + word;
                 continue;

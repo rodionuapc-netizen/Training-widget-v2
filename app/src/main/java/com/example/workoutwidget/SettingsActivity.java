@@ -15,20 +15,19 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Приложение «План тренировок»: вкладки «Программы», «Состав», «Упражнения» и «Неделя».
+ * Приложение «План тренировок»: вкладки «План» (всё о тренировках) и «Кнопка» (кнопки на виджете).
  * Открывается с иконки и из настроек виджета (долгое нажатие на виджет,
  * если лаунчер показывает такую кнопку).
  */
 public class SettingsActivity extends Activity {
 
-    private static final String[] TAB_NAMES = {"Программы", "Состав", "Упражнения", "Неделя"};
-    private static final int TABS = 4;
+    private static final String[] TAB_NAMES = {"План", "Кнопка"};
+    private static final int TABS = 2;
 
     private FrameLayout body;
     private final TextView[] tabViews = new TextView[TABS];
     private int tab = 0;
     private int shownTab = -1;
-    private final ComposeTab.State compose = new ComposeTab.State();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,7 +44,6 @@ public class SettingsActivity extends Activity {
 
         if (savedInstanceState != null) {
             tab = Math.max(0, Math.min(TABS - 1, savedInstanceState.getInt("tab", 0)));
-            compose.program = Math.max(0, Math.min(6, savedInstanceState.getInt("plan", 0)));
         }
 
         getWindow().getDecorView().setBackgroundColor(Ui.BG);
@@ -104,7 +102,6 @@ public class SettingsActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tab", tab);
-        outState.putInt("plan", compose.program);
     }
 
     private void show() {
@@ -128,21 +125,9 @@ public class SettingsActivity extends Activity {
         Config config = Prefs.config(this);
         LinearLayout content;
         if (tab == 0) {
-            content = ProgramsTab.build(this, config, onChanged, new ProgramsTab.Editor() {
-                @Override
-                public void edit(int program) {
-                    compose.program = program;
-                    compose.replacing = null;
-                    tab = 1;
-                    show();
-                }
-            });
-        } else if (tab == 1) {
-            content = ComposeTab.build(this, config, onChanged, rebuild, compose);
-        } else if (tab == 2) {
-            content = ExercisesTab.build(this, config, onChanged);
+            content = PlanTab.build(this, config, onChanged, rebuild);
         } else {
-            content = WeekTab.build(this, config, onChanged, rebuild);
+            content = ButtonsTab.build(this, config, onChanged, rebuild);
         }
         // Перерисовка той же вкладки не должна прыгать к началу списка.
         int keepY = 0;
