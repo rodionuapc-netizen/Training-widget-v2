@@ -19,14 +19,21 @@
         android:layout_gravity="bottom|start"
         android:layout_marginStart="12dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/strip_btn_bg"
         android:contentDescription="Следующий день">
+
+        <ImageView
+            android:id="@+id/next_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
 
         <ImageView
             android:id="@+id/next_icon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:layout_marginBottom="6dp"
             android:importantForAccessibility="no" />
     </FrameLayout>
 
@@ -44,13 +51,21 @@
             android:id="@+id/slot1"
             android:layout_width="56dp"
             android:layout_height="48dp"
-            android:background="@drawable/strip_btn_bg">
+>
+
+            <ImageView
+                android:id="@+id/bg1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY" />
 
             <ImageView
                 android:id="@+id/icon1"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:layout_gravity="center"
+                android:layout_marginBottom="6dp"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter" />
         </FrameLayout>
@@ -60,13 +75,21 @@
             android:layout_width="56dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/strip_btn_bg">
+>
+
+            <ImageView
+                android:id="@+id/bg2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY" />
 
             <ImageView
                 android:id="@+id/icon2"
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:layout_gravity="center"
+                android:layout_marginBottom="6dp"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter" />
         </FrameLayout>

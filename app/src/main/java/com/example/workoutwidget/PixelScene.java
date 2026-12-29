@@ -86,28 +86,28 @@ final class PixelScene {
         int big = d + d / 2;
         int y = top;
 
-        // Шапка: точка-акцент, название дня и неделя из 7 точек справа.
-        s.dots.add(new Dot(pad, y + 2 * d, 3 * d, accent));
-        int nameX = pad + 5 * d;
-        s.text(Schedule.DAY_NAMES[day], nameX, y, d, subColor);
+        // Шапка в одну строку: точка-акцент, день недели, справа от него крупнее название
+        // тренировки, у правого края неделя из 7 точек. Низ букв на одной линии.
+        String dayName = Schedule.DAY_NAMES[day];
+        String focus = Schedule.FOCUS[program];
         int pitch = 4 * d;
         int weekX = w - pad - (7 * pitch - 2 * d);
+        int nameX = pad + 5 * d;
+        int focusX = nameX + textWidth(dayName, d) + 5 * d;
+        // Длинное название, которое не влезает крупным, пишется обычным размером, но белым.
+        int fs = focusX + textWidth(focus, big) + 3 * d <= weekX ? big : d;
+        if (focusX + textWidth(focus, fs) + 3 * d > weekX && !force) {
+            return null;
+        }
+        int lineH = 7 * big;
+        int dayY = y + lineH - 7 * d;
+        s.dots.add(new Dot(pad, dayY + 2 * d, 3 * d, accent));
+        s.text(dayName, nameX, dayY, d, subColor);
+        s.text(focus, focusX, y + lineH - 7 * fs, fs, mainColor);
         for (int i = 0; i < 7; i++) {
-            s.dots.add(new Dot(weekX + i * pitch, y + (5 * d) / 2, 2 * d, i == day ? accent : DIM));
+            s.dots.add(new Dot(weekX + i * pitch, dayY + (5 * d) / 2, 2 * d, i == day ? accent : DIM));
         }
-        if (nameX + textWidth(Schedule.DAY_NAMES[day], d) + 2 * d > weekX && !force) {
-            return null;
-        }
-        // Между днём недели и названием тренировки — заметный просвет.
-        y += 17 * d;
-
-        // Название тренировки крупнее.
-        String focus = Schedule.FOCUS[program];
-        if (textWidth(focus, big) > w - 2 * pad && !force) {
-            return null;
-        }
-        s.text(focus, pad, y, big, mainColor);
-        y += 7 * big + 4 * d;
+        y += lineH + 7 * d;
 
         // Пункты плана: иконка слева, текст справа с переносом по словам.
         int cornerTop = h - cornerH;

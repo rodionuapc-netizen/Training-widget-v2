@@ -159,17 +159,21 @@ public class WorkoutWidget extends AppWidgetProvider {
         views.setImageViewBitmap(R.id.image, bitmap);
         views.setContentDescription(R.id.image, Schedule.describe(day, program, done, config.items(program)));
         views.setOnClickPendingIntent(R.id.image, toggleIntent(context));
+        Bitmap buttonBg = buttonBitmap(dm.density);
+        views.setImageViewBitmap(R.id.next_bg, buttonBg);
         views.setImageViewBitmap(R.id.next_icon, arrowBitmap(dm.density));
         views.setOnClickPendingIntent(R.id.next, nextIntent(context));
 
         views.setViewVisibility(R.id.strip, anyApp ? View.VISIBLE : View.GONE);
         int[] slotIds = {R.id.slot1, R.id.slot2};
         int[] iconIds = {R.id.icon1, R.id.icon2};
+        int[] bgIds = {R.id.bg1, R.id.bg2};
         for (int slot = 0; slot < 2; slot++) {
             boolean shown = launches[slot] != null;
             views.setViewVisibility(slotIds[slot], shown ? View.VISIBLE : View.GONE);
             if (shown) {
                 String label = appLabel(pm, config.shortcut(slot));
+                views.setImageViewBitmap(bgIds[slot], buttonBg);
                 views.setImageViewBitmap(iconIds[slot], icons[slot]);
                 views.setOnClickPendingIntent(slotIds[slot], launches[slot]);
                 views.setContentDescription(slotIds[slot], "Открыть " + label);
@@ -211,6 +215,20 @@ public class WorkoutWidget extends AppWidgetProvider {
         intent.setAction(ACTION_NEXT);
         return PendingIntent.getBroadcast(context, 2, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Выпуклая кнопка 56×48 dp из точек. */
+    private static Bitmap buttonBitmap(float density) {
+        int w = Math.round(56 * density);
+        int h = Math.round(48 * density);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (PixelButton.Dot dot : PixelButton.dots(w, h, density)) {
+            paint.setColor(dot.color);
+            c.drawCircle(dot.x, dot.y, dot.r, paint);
+        }
+        return b;
     }
 
     /** Стрелка вправо из точек, как весь виджет. */
