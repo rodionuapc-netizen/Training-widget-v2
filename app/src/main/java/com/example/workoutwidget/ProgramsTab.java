@@ -17,10 +17,16 @@ final class ProgramsTab {
     private static final int ROW_HEIGHT_DP = 32;
     private static final int ROW_GAP_DP = 2;
 
+    /** Открыть вкладку «Состав» с выбранным планом. */
+    interface Editor {
+        void edit(int program);
+    }
+
     private ProgramsTab() {
     }
 
-    static LinearLayout build(final Context c, final Config config, final Runnable onChanged) {
+    static LinearLayout build(final Context c, final Config config, final Runnable onChanged,
+                              final Editor editor) {
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
 
@@ -51,17 +57,17 @@ final class ProgramsTab {
 
         int[] map = config.map();
         // Сначала сегодняшний день, потом остальные по порядку недели.
-        addCard(c, config, onChanged, list, today, map[today], true);
+        addCard(c, config, onChanged, editor, list, today, map[today], true);
         for (int d = 0; d < 7; d++) {
             if (d != today) {
-                addCard(c, config, onChanged, list, d, map[d], false);
+                addCard(c, config, onChanged, editor, list, d, map[d], false);
             }
         }
         return root;
     }
 
     private static void addCard(final Context c, final Config config, final Runnable onChanged,
-                                LinearLayout list, int day, final int program, boolean isToday) {
+                                final Editor editor, LinearLayout list, int day, final int program, boolean isToday) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 14), Ui.dp(c, 12));
@@ -95,7 +101,7 @@ final class ProgramsTab {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 0, Ui.dp(c, 10), 0, 0));
 
         if (ids.isEmpty()) {
-            rows.addView(Ui.text(c, "Все упражнения убраны. Верните их на вкладке «Упражнения».", 13, Ui.GRAY, false));
+            rows.addView(Ui.text(c, "В плане нет упражнений. Добавьте их кнопкой «Изменить состав».", 13, Ui.GRAY, false));
         }
         for (String id : ids) {
             Catalog.Exercise ex = Catalog.byId(id);
@@ -109,6 +115,21 @@ final class ProgramsTab {
                 onChanged.run();
             }
         });
+
+        TextView edit = Ui.text(c, "Изменить состав  ›", 13, Ui.GREEN, true);
+        edit.setGravity(Gravity.CENTER_VERTICAL);
+        edit.setMinHeight(Ui.dp(c, 44));
+        edit.setClickable(true);
+        edit.setFocusable(true);
+        edit.setContentDescription("Изменить состав плана " + Schedule.PROGRAM_LABELS[program]);
+        edit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                editor.edit(program);
+            }
+        });
+        card.addView(edit, Ui.lpMargins(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 0, Ui.dp(c, 4), 0, 0));
     }
 
     private static View buildRow(Context c, Config config, Catalog.Exercise ex) {

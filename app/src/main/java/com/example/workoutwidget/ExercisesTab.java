@@ -21,7 +21,8 @@ final class ExercisesTab {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(Ui.header(c, "ВСЕ УПРАЖНЕНИЯ", "Упражнения",
                 "Подходы и повторы меняются сразу во всех программах, где есть упражнение. "
-                        + "«Убрать из тренировок» удаляет его из всех программ."));
+                        + "«Убрать из тренировок» прячет его из всех программ. "
+                        + "Состав отдельного плана меняется на вкладке «Состав»."));
 
         LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);

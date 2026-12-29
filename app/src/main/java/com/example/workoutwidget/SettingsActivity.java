@@ -15,17 +15,20 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Приложение «План тренировок»: вкладки «Программы», «Упражнения» и «Неделя».
+ * Приложение «План тренировок»: вкладки «Программы», «Состав», «Упражнения» и «Неделя».
  * Открывается с иконки и из настроек виджета (долгое нажатие на виджет,
  * если лаунчер показывает такую кнопку).
  */
 public class SettingsActivity extends Activity {
 
-    private static final String[] TAB_NAMES = {"Программы", "Упражнения", "Неделя"};
+    private static final String[] TAB_NAMES = {"Программы", "Состав", "Упражнения", "Неделя"};
+    private static final int TABS = 4;
 
     private FrameLayout body;
-    private final TextView[] tabViews = new TextView[3];
+    private final TextView[] tabViews = new TextView[TABS];
     private int tab = 0;
+    private int shownTab = -1;
+    private final ComposeTab.State compose = new ComposeTab.State();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,7 +44,8 @@ public class SettingsActivity extends Activity {
         }
 
         if (savedInstanceState != null) {
-            tab = Math.max(0, Math.min(2, savedInstanceState.getInt("tab", 0)));
+            tab = Math.max(0, Math.min(TABS - 1, savedInstanceState.getInt("tab", 0)));
+            compose.program = Math.max(0, Math.min(6, savedInstanceState.getInt("plan", 0)));
         }
 
         getWindow().getDecorView().setBackgroundColor(Ui.BG);
@@ -71,7 +75,7 @@ public class SettingsActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(0xFF070708);
         bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < TABS; i++) {
             final int index = i;
             TextView t = Ui.text(this, TAB_NAMES[i], 12, Ui.GRAY, true);
             t.setGravity(Gravity.CENTER);
@@ -100,10 +104,11 @@ public class SettingsActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tab", tab);
+        outState.putInt("plan", compose.program);
     }
 
     private void show() {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < TABS; i++) {
             boolean on = i == tab;
             tabViews[i].setTextColor(on ? Color.WHITE : Ui.GRAY);
             tabViews[i].setBackground(on ? Ui.round(this, 0xFF1B1B1E, 16, 0, 0) : null);
@@ -123,13 +128,29 @@ public class SettingsActivity extends Activity {
         Config config = Prefs.config(this);
         LinearLayout content;
         if (tab == 0) {
-            content = ProgramsTab.build(this, config, onChanged);
+            content = ProgramsTab.build(this, config, onChanged, new ProgramsTab.Editor() {
+                @Override
+                public void edit(int program) {
+                    compose.program = program;
+                    compose.replacing = null;
+                    tab = 1;
+                    show();
+                }
+            });
         } else if (tab == 1) {
+            content = ComposeTab.build(this, config, onChanged, rebuild, compose);
+        } else if (tab == 2) {
             content = ExercisesTab.build(this, config, onChanged);
         } else {
             content = WeekTab.build(this, config, onChanged, rebuild);
         }
-        ScrollView scroll = new ScrollView(this);
+        // Перерисовка той же вкладки не должна прыгать к началу списка.
+        int keepY = 0;
+        if (shownTab == tab && body.getChildCount() > 0 && body.getChildAt(0) instanceof ScrollView) {
+            keepY = body.getChildAt(0).getScrollY();
+        }
+        shownTab = tab;
+        final ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.addView(content, new FrameLayout.LayoutParams(
@@ -137,5 +158,14 @@ public class SettingsActivity extends Activity {
         body.removeAllViews();
         body.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (keepY > 0) {
+            final int y = keepY;
+            scroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    scroll.scrollTo(0, y);
+                }
+            });
+        }
     }
 }

@@ -228,10 +228,14 @@ final class Config {
         return join(parts, ", ");
     }
 
-    // ---------- порядок упражнений в программе ----------
+    // ---------- состав и порядок упражнений в программе ----------
 
-    /** Полный порядок программы вместе с убранными упражнениями. */
-    private List<String> fullOrder(int program) {
+    private static String programKey(int program) {
+        return "prog." + program;
+    }
+
+    /** Состав программы по старым настройкам: стандартный набор в сохранённом порядке. */
+    private List<String> legacyOrder(int program) {
         List<String> out = new ArrayList<>();
         String raw = store.get("order." + program);
         if (raw != null && !raw.isEmpty()) {
@@ -249,11 +253,74 @@ final class Config {
         return out;
     }
 
+    /** Полный состав программы в текущем порядке, вместе с упражнениями, убранными отовсюду. */
+    List<String> programIds(int program) {
+        String raw = store.get(programKey(program));
+        if (raw == null) {
+            return legacyOrder(program);
+        }
+        List<String> out = new ArrayList<>();
+        if (!raw.isEmpty()) {
+            for (String id : raw.split(",")) {
+                if (Catalog.byId(id) != null && !out.contains(id)) {
+                    out.add(id);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void saveProgram(int program, List<String> ids) {
+        store.put(programKey(program), join(ids));
+    }
+
+    boolean inProgram(int program, String id) {
+        return programIds(program).contains(id);
+    }
+
+    /** Добавляет упражнение в конец программы. */
+    void addToProgram(int program, String id) {
+        if (Catalog.byId(id) == null) {
+            return;
+        }
+        List<String> ids = programIds(program);
+        if (!ids.contains(id)) {
+            ids.add(id);
+            saveProgram(program, ids);
+        }
+    }
+
+    /** Убирает упражнение только из этой программы. */
+    void removeFromProgram(int program, String id) {
+        List<String> ids = programIds(program);
+        if (ids.remove(id)) {
+            saveProgram(program, ids);
+        }
+    }
+
+    /** Ставит новое упражнение на место старого. Если новое уже было в программе, оно переезжает. */
+    void replaceInProgram(int program, String oldId, String newId) {
+        if (Catalog.byId(newId) == null || oldId.equals(newId)) {
+            return;
+        }
+        List<String> ids = programIds(program);
+        int i = ids.indexOf(oldId);
+        if (i < 0) {
+            return;
+        }
+        int j = ids.indexOf(newId);
+        ids.set(i, newId);
+        if (j >= 0) {
+            ids.remove(j);
+        }
+        saveProgram(program, ids);
+    }
+
     /** Идентификаторы показываемых упражнений программы в текущем порядке. */
     List<String> visibleIds(int program) {
         Set<String> removed = removedSet();
         List<String> out = new ArrayList<>();
-        for (String id : fullOrder(program)) {
+        for (String id : programIds(program)) {
             if (!removed.contains(id)) {
                 out.add(id);
             }
@@ -268,14 +335,14 @@ final class Config {
             return;
         }
         Set<String> removed = removedSet();
-        List<String> out = fullOrder(program);
+        List<String> out = programIds(program);
         int k = 0;
         for (int i = 0; i < out.size(); i++) {
             if (!removed.contains(out.get(i))) {
                 out.set(i, newVisible.get(k++));
             }
         }
-        store.put("order." + program, join(out));
+        saveProgram(program, out);
     }
 
     /** Пункты плана для виджета. Если все упражнения убраны, возвращает одну заглушку. */
@@ -297,12 +364,15 @@ final class Config {
         int[] map = map();
         List<String> days = new ArrayList<>();
         for (int d = 0; d < 7; d++) {
-            if (Catalog.inProgram(map[d], id)) {
+            if (inProgram(map[d], id)) {
                 days.add(Schedule.DAY_SHORT[d]);
             }
         }
         if (days.size() == 7) {
             return "Каждый день";
+        }
+        if (days.isEmpty()) {
+            return "Нет ни в одном плане";
         }
         return join(days, " · ");
     }
@@ -315,6 +385,7 @@ final class Config {
         store.remove("app.1");
         for (int p = 0; p < 7; p++) {
             store.remove("order." + p);
+            store.remove(programKey(p));
         }
         for (Catalog.Exercise ex : Catalog.EXERCISES) {
             for (int k = 0; k < Catalog.KINDS; k++) {
