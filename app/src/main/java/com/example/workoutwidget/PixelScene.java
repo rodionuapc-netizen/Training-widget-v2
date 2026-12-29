@@ -93,7 +93,7 @@ final class PixelScene {
         int pitch = 4 * d;
         int weekX = w - pad - (7 * pitch - 2 * d);
         int nameX = pad + 5 * d;
-        int focusX = nameX + textWidth(dayName, d) + 5 * d;
+        int focusX = nameX + textWidth(dayName, d) + 7 * d;
         // Длинное название, которое не влезает крупным, пишется обычным размером, но белым.
         int fs = focusX + textWidth(focus, big) + 3 * d <= weekX ? big : d;
         if (focusX + textWidth(focus, fs) + 3 * d > weekX && !force) {
@@ -107,7 +107,7 @@ final class PixelScene {
         for (int i = 0; i < 7; i++) {
             s.dots.add(new Dot(weekX + i * pitch, dayY + (5 * d) / 2, 2 * d, i == day ? accent : DIM));
         }
-        y += lineH + 7 * d;
+        y += lineH + 11 * d;
 
         // Пункты плана: иконка слева, текст справа с переносом по словам.
         int cornerTop = h - cornerH;
