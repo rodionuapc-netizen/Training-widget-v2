@@ -71,11 +71,11 @@ final class WeekTab {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, Ui.dp(c, 8)));
         }
 
-        // Кнопки приложений справа на виджете.
+        // Кнопки приложений внизу виджета.
         TextView appsTitle = Ui.text(c, "Кнопки на виджете", 15, Ui.TEXT, true);
         list.addView(appsTitle, Ui.lpMargins(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 0, Ui.dp(c, 12), 0, 0));
-        TextView appsNote = Ui.text(c, "Две кнопки в полосе справа: нажатие открывает выбранное приложение.",
+        TextView appsNote = Ui.text(c, "Две плоские кнопки внизу виджета: нажатие открывает выбранное приложение. Выключите обе, и полоса исчезнет.",
                 12, Ui.GRAY, false);
         list.addView(appsNote, Ui.lpMargins(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 0, Ui.dp(c, 2), 0, Ui.dp(c, 10)));

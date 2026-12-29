@@ -101,12 +101,12 @@ public class WorkoutWidget extends AppWidgetProvider {
         }
         Config config = Prefs.config(context);
 
-        // Полоса справа с кнопками приложений: показываем только те, что установлены.
+        // Плоская полоса внизу с кнопками приложений: показываем только те, что установлены.
         PackageManager pm = context.getPackageManager();
         PendingIntent[] launches = new PendingIntent[2];
         Bitmap[] icons = new Bitmap[2];
         boolean anyApp = false;
-        int iconPx = Math.round(32 * dm.density);
+        int iconPx = Math.round(18 * dm.density);
         for (int slot = 0; slot < 2; slot++) {
             String pkg = config.shortcut(slot);
             if (pkg == null) {
@@ -121,9 +121,9 @@ public class WorkoutWidget extends AppWidgetProvider {
                 anyApp = true;
             }
         }
-        int stripDp = anyApp ? 60 : 0;
-        int w = Math.max(1, Math.round((widthDp - stripDp) * dm.density));
-        int h = Math.round(heightDp * dm.density);
+        int stripDp = anyApp ? 40 : 0;
+        int w = Math.max(1, Math.round(widthDp * dm.density));
+        int h = Math.max(1, Math.round((heightDp - stripDp) * dm.density));
 
         int day = Prefs.todayIndex();
         int program = config.programForDay(day);
@@ -148,13 +148,16 @@ public class WorkoutWidget extends AppWidgetProvider {
         views.setViewVisibility(R.id.strip, anyApp ? View.VISIBLE : View.GONE);
         int[] slotIds = {R.id.slot1, R.id.slot2};
         int[] iconIds = {R.id.icon1, R.id.icon2};
+        int[] labelIds = {R.id.label1, R.id.label2};
         for (int slot = 0; slot < 2; slot++) {
             boolean shown = launches[slot] != null;
             views.setViewVisibility(slotIds[slot], shown ? View.VISIBLE : View.GONE);
             if (shown) {
+                String label = appLabel(pm, config.shortcut(slot));
                 views.setImageViewBitmap(iconIds[slot], icons[slot]);
+                views.setTextViewText(labelIds[slot], label);
                 views.setOnClickPendingIntent(slotIds[slot], launches[slot]);
-                views.setContentDescription(slotIds[slot], "Открыть " + appLabel(pm, config.shortcut(slot)));
+                views.setContentDescription(slotIds[slot], "Открыть " + label);
             }
         }
         manager.updateAppWidget(id, views);
